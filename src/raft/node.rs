@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use crossbeam_channel::{self as cc, Receiver as CcReceiver};
 use prost011::Message as ProstMessage;
-use raft::eraftpb::{ConfChange, ConfChangeType, Entry, EntryType, Message};
+use raft::eraftpb::{ConfChange, Entry, EntryType, Message};
 use raft::storage::Storage;
 use raft::{RawNode, StateRole};
 use tokio::sync::{Notify, mpsc, oneshot};
@@ -244,7 +244,7 @@ fn raft_event_loop(
     let mut request_id_counter: u64 = 0;
     let mut was_leader = false;
     let tick_interval = Duration::from_millis(TICK_MS);
-    let mut bootstrapped = false;
+    let mut _bootstrapped = false;
     // Initialize from persisted snapshot index to avoid creating a redundant
     // snapshot immediately after restart.
     let mut last_snapshot_applied: u64 = node.store().snapshot_last_index();
@@ -267,7 +267,7 @@ fn raft_event_loop(
         if let Err(e) = node.campaign() {
             tracing::error!(error = %e, "campaign failed during bootstrap");
         }
-        bootstrapped = true;
+        _bootstrapped = true;
     }
 
     // Track the next tick time using Instant for accurate time-based ticking
@@ -429,7 +429,7 @@ fn raft_event_loop(
             // Step 1: Send outgoing messages from Leader BEFORE persisting.
             // According to raft-rs best practices, Leader should send messages in parallel with persistence.
             // Only Leader has messages in take_messages(); Follower messages come from take_persisted_messages().
-            let mut messages = ready.take_messages();
+            let messages = ready.take_messages();
             if !messages.is_empty() {
                 tracing::info!(
                     messages_count = messages.len(),
