@@ -74,6 +74,7 @@ pub trait RaftHandle: Send + Sync + 'static {
 /// Returns `Ok(())` if this node is the leader, `Err` with leader redirect info otherwise.
 pub fn require_leader(raft: &dyn RaftHandle, node_id: NodeId) -> Result<(), Status> {
     let current_leader = raft.leader_id();
+    tracing::info!(node_id = node_id, leader_id = ?current_leader, "require_leader check");
     match current_leader {
         Some(id) if id == node_id => Ok(()),
         Some(leader_id) => {

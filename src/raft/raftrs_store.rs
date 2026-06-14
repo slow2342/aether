@@ -351,7 +351,7 @@ impl Storage for RaftRsStore {
         low: u64,
         high: u64,
         max_size: impl Into<Option<u64>>,
-        _context: GetEntriesContext,
+        context: GetEntriesContext,
     ) -> RaftResult<Vec<Entry>> {
         let max_size = max_size.into();
         let first = self.first_index()?;

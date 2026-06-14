@@ -1,5 +1,5 @@
 use prost011::Message as ProstMessage;
-use raft::eraftpb::Message;
+use raft::eraftpb::{Message, MessageType};
 use tokio::sync::mpsc;
 use tonic::{Request, Response, Status};
 
@@ -25,6 +25,7 @@ impl RaftRpc for RaftRpcImpl {
         request: Request<pb::AppendEntriesRequest>,
     ) -> Result<Response<pb::AppendEntriesResponse>, Status> {
         let req = request.into_inner();
+
         let msg = Message::decode(req.payload.as_slice())
             .map_err(|e| Status::internal(format!("decode error: {e}")))?;
 
@@ -44,6 +45,14 @@ impl RaftRpc for RaftRpcImpl {
         let msg = Message::decode(req.payload.as_slice())
             .map_err(|e| Status::internal(format!("decode error: {e}")))?;
 
+        tracing::info!(
+            from = msg.from,
+            to = msg.to,
+            term = msg.term,
+            msg_type = ?MessageType::from_i32(msg.msg_type),
+            "received Vote RPC"
+        );
+
         self.msg_tx
             .send(msg)
             .await
@@ -59,6 +68,14 @@ impl RaftRpc for RaftRpcImpl {
         let req = request.into_inner();
         let msg = Message::decode(req.payload.as_slice())
             .map_err(|e| Status::internal(format!("decode error: {e}")))?;
+
+        tracing::debug!(
+            from = msg.from,
+            to = msg.to,
+            term = msg.term,
+            msg_type = msg.msg_type,
+            "received InstallSnapshot"
+        );
 
         self.msg_tx
             .send(msg)
