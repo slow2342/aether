@@ -351,7 +351,7 @@ impl Storage for RaftRsStore {
         low: u64,
         high: u64,
         max_size: impl Into<Option<u64>>,
-        context: GetEntriesContext,
+        _context: GetEntriesContext,
     ) -> RaftResult<Vec<Entry>> {
         let max_size = max_size.into();
         let first = self.first_index()?;
@@ -504,18 +504,19 @@ mod tests {
         let mut opts = rocksdb::Options::default();
         opts.create_if_missing(true);
         opts.create_missing_column_families(true);
-        let db = rocksdb::DB::open_cf(&opts, dir.path(), &["default", "raft_log", "raft_state"])
-            .unwrap();
+        let db =
+            rocksdb::DB::open_cf(&opts, dir.path(), ["default", "raft_log", "raft_state"]).unwrap();
         let store = RaftRsStore::new(Arc::new(db));
         (dir, store)
     }
 
     fn make_entry(index: u64, term: u64, data: &[u8]) -> Entry {
-        let mut e = Entry::default();
-        e.index = index;
-        e.term = term;
-        e.data = data.to_vec().into();
-        e
+        Entry {
+            index,
+            term,
+            data: data.to_vec(),
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -588,10 +589,11 @@ mod tests {
     #[test]
     fn test_save_and_load_hard_state() {
         let (_dir, store) = open_store();
-        let mut hs = HardState::default();
-        hs.term = 5;
-        hs.vote = 2;
-        hs.commit = 10;
+        let hs = HardState {
+            term: 5,
+            vote: 2,
+            commit: 10,
+        };
         store.save_hard_state(&hs).unwrap();
 
         let state = store.initial_state().unwrap();
@@ -652,7 +654,7 @@ mod tests {
         let fetched = store
             .entries(1, 4, Some(15), GetEntriesContext::empty(false))
             .unwrap();
-        assert!(fetched.len() >= 1);
+        assert!(!fetched.is_empty());
         assert!(fetched.len() <= 3);
     }
 
@@ -733,9 +735,11 @@ mod tests {
         store.append_entries(&entries).unwrap();
 
         let data = b"leader snapshot".to_vec();
-        let mut meta = raft::eraftpb::SnapshotMetadata::default();
-        meta.index = 5;
-        meta.term = 2;
+        let mut meta = raft::eraftpb::SnapshotMetadata {
+            index: 5,
+            term: 2,
+            ..Default::default()
+        };
         let mut cs = ConfState::default();
         cs.set_voters(vec![1, 2, 3]);
         meta.set_conf_state(cs);

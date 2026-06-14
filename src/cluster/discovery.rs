@@ -496,7 +496,7 @@ mod tests {
         let token_file = dir.path().join("discovery.json");
 
         // Pre-register two peers in the token file
-        let entries = vec![
+        let entries = [
             TokenEntry {
                 node_id: 1,
                 addr: "127.0.0.1:2380".to_string(),
