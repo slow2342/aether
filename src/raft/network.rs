@@ -50,8 +50,14 @@ impl NetworkSender {
                 .collect();
 
             for fut in futs {
-                if let Err(e) = fut.await {
-                    tracing::warn!(node_id = self.node_id, error = %e, "failed to send raft message");
+                match fut.await {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => {
+                        tracing::warn!(node_id = self.node_id, error = %e, "failed to send raft message");
+                    }
+                    Err(e) => {
+                        tracing::error!(node_id = self.node_id, error = %e, "send task panicked");
+                    }
                 }
             }
         }
@@ -89,6 +95,17 @@ async fn send_message(
 
     let payload = msg.encode_to_vec();
     let msg_type = MessageType::from_i32(msg.msg_type).unwrap_or(MessageType::MsgHup);
+    let target_addr = addrs.get(&to).cloned().unwrap_or_default();
+
+    tracing::info!(
+        to = to,
+        target_addr = %target_addr,
+        msg_type = ?msg_type,
+        term = msg.term,
+        from = msg.from,
+        payload_len = payload.len(),
+        "sending raft message"
+    );
 
     let mut client = get_or_connect(&clients, &addrs, to).await?;
 

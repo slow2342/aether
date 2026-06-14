@@ -429,9 +429,10 @@ async fn main() -> anyhow::Result<()> {
     let raft_config = raft::Config {
         id: config.node_id,
         election_tick: 10,             // 10 ticks = 1 second (100ms per tick)
-        heartbeat_tick: 1,             // 1 tick = 100ms heartbeat
+        heartbeat_tick: 2,             // 2 ticks = 200ms heartbeat
         max_size_per_msg: 1024 * 1024, // 1MB
         max_inflight_msgs: 256,
+        max_committed_size_per_ready: 1024 * 1024, // 1MB — 0 means no entries returned
         ..Default::default()
     };
 
