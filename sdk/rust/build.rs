@@ -1,0 +1,21 @@
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    tonic_prost_build::configure().compile_protos(
+        &[
+            "../../proto/common.proto",
+            "../../proto/kv.proto",
+            "../../proto/watch.proto",
+            "../../proto/lease.proto",
+            "../../proto/auth.proto",
+            "../../proto/lock.proto",
+            "../../proto/election.proto",
+            "../../proto/session.proto",
+            "../../proto/cluster.proto",
+            "../../proto/maintenance.proto",
+            "../../proto/barrier.proto",
+            "../../proto/queue.proto",
+            "../../proto/shard.proto",
+        ],
+        &["../../proto/"],
+    )?;
+    Ok(())
+}
